@@ -56,11 +56,11 @@ export function Home() {
 
       <OnTheDesk />
 
-      <div className="grid gap-14">
+      <div className="grid grid-cols-1 gap-14">
         {shelves.map((s) => (
           <section key={s.id} aria-labelledby={'est-' + s.id} className="animate-rise">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4">
-              <h2 id={'est-' + s.id} className="plate font-display text-2xl leading-none">
+              <h2 id={'est-' + s.id} className="plate max-w-full font-display text-2xl leading-none">
                 {s.label}
               </h2>
               <span className="font-mono text-sm text-muted">{s.books ? plural(s.books.length, 'livro', 'livros') : 'chegando…'}</span>

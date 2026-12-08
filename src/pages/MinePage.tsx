@@ -19,11 +19,11 @@ export function MinePage() {
     <div className="pt-10">
       <h1 className="font-display text-5xl text-fg">Minha estante</h1>
       <p className="mt-2 italic text-muted">Fica guardada neste navegador.</p>
-      <div className="mt-10 grid gap-12">
+      <div className="mt-10 grid grid-cols-1 gap-12">
         {sections.map((s) => (
           <section key={s.id} aria-labelledby={'m-' + s.id}>
             <div className="flex items-center gap-4 mb-4">
-              <h2 id={'m-' + s.id} className="plate font-display text-2xl leading-none">
+              <h2 id={'m-' + s.id} className="plate max-w-full font-display text-2xl leading-none">
                 {s.title}
               </h2>
               <span className="font-mono text-sm text-muted">{plural(s.list.length, 'livro', 'livros')}</span>

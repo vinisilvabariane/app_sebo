@@ -77,10 +77,12 @@ export function parseBook(file: string) {
   return { title, author, ext, cut };
 }
 
-/** "LIVROS DE [P-R]" -> "P–R"; "[BÔNUS] - LIVROS DIVERSOS" -> "Diversos" */
+/** "LIVROS DE [P-R]" -> "P–R"; "LIVROS DE [A]" -> "A"; "[BÔNUS] - LIVROS DIVERSOS" -> "Diversos" */
 export function shelfLabel(name: string): string {
   const r = /\[\s*(\p{L})\s*[-–]\s*(\p{L})\s*\]/u.exec(name);
   if (r) return r[1].toUpperCase() + '–' + r[2].toUpperCase();
+  const one = /\[\s*(\p{L})\s*\]/u.exec(name);
+  if (one) return one[1].toUpperCase();
   const s = name
     .replace(/\[[^\]]*\]/g, ' ')
     .replace(/\blivros?\b|\bde\b/gi, ' ')

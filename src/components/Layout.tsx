@@ -1,5 +1,7 @@
+import { Download } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useInstall } from '../store/install';
 import { useUi } from '../store/ui';
 import { CatalogCard } from './CatalogCard';
 
@@ -10,6 +12,9 @@ const NAV = [
 ];
 
 export function Layout() {
+  const how = useInstall((s) => s.how);
+  const install = useInstall((s) => s.install);
+  const toast = useUi((s) => s.toast);
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -36,6 +41,18 @@ export function Layout() {
             </NavLink>
           ))}
         </nav>
+        {how && (
+          <button
+            type="button"
+            className="sm:ml-auto eyebrow flex items-center gap-1.5 py-1 text-muted hover:text-fg whitespace-nowrap"
+            onClick={async () => {
+              if (how === 'ios') toast('No iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início”.');
+              else if (await install()) toast('Sebo instalado. Procure o ícone na tela inicial.');
+            }}
+          >
+            <Download size={15} /> Instalar app
+          </button>
+        )}
       </header>
 
       <main className="mx-auto w-full max-w-7xl px-4 sm:px-6 flex-1">
