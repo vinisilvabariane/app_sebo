@@ -4,7 +4,7 @@ import type { Account, ApiBook, ApiShelf, MyData, SyncOp } from '../types';
 /* Ponte com o Apps Script que lê as pastas do Drive.
    Dá pra trocar a URL (ou ligar os dados de exemplo) pelo .env.local — veja .env.example.
    Cole aqui a URL do Web App (termina em /exec) depois de implantar o apps-script/Code.gs. */
-const DEFAULT_API_URL = '';
+const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzekJ4Q9E4yiR1iQBowuPrBdKQ3N2DmCPKLIR2Mkn2o0iZidhKCMey1omswD_Eamra5Xw/exec';
 const NO_API = 'O site ainda não foi ligado ao Apps Script: cole a URL do Web App em src/lib/api.ts (DEFAULT_API_URL) ou em VITE_API_URL.';
 
 const API_URL: string = import.meta.env.VITE_API_URL || DEFAULT_API_URL;
