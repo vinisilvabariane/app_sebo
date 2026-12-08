@@ -807,6 +807,17 @@ a,
     background: #fff;
     box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06);
   }
+  /* a sombra que a folha virando joga na página de baixo */
+  .page-shade {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* na página preta o palco inverte as cores: inverte a sombra antes, pra ela continuar escura */
+  .reader[data-theme='preto'] .page-shade {
+    filter: invert(1);
+  }
   /* a folha que vira: cópia da página anterior por cima da nova */
   .page-flip {
     position: absolute;

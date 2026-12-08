@@ -37,8 +37,40 @@ async function call<T>(fn: string, a?: string | boolean, b?: string | boolean): 
   }
 }
 
+/** baixa o PDF pelo Apps Script (vem em base64 dentro do JSON), contando o progresso pelo tamanho do arquivo */
+async function file(id: string, size: number, onProgress?: (p: number) => void, signal?: AbortSignal): Promise<Uint8Array> {
+  if (!API_URL) throw new Error(NO_API);
+  const r = await fetch(API_URL + '?fn=getArquivo&a=' + encodeURIComponent(id), { signal });
+  if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
+  const expected = size ? (size * 4) / 3 + 16 : 0;
+  const reader = r.body.getReader();
+  const parts: Uint8Array[] = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    got += value.length;
+    if (expected && onProgress) onProgress(Math.min(0.99, got / expected));
+  }
+  const all = new Uint8Array(got);
+  let at = 0;
+  for (const p of parts) {
+    all.set(p, at);
+    at += p.length;
+  }
+  const j = JSON.parse(new TextDecoder().decode(all)) as { b64?: string; error?: string };
+  if (!j.b64) throw new Error(j.error || 'sem arquivo');
+  const bin = atob(j.b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  onProgress?.(1);
+  return out;
+}
+
 export const api = {
   /** force = manda o Apps Script esquecer o cache e reler o Drive */
   shelves: (force = false) => call<ApiShelf[]>(force ? 'limparCache' : 'getEstantes', false),
   books: (shelfId: string) => call<ApiBook[]>('getLivros', shelfId, false),
+  file,
 };

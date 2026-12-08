@@ -31,6 +31,7 @@ function doGet(e) {
     if (p.fn === 'getEstantes') result = getEstantes(p.a === 'true');
     else if (p.fn === 'getLivros') result = getLivros(p.a, p.b === 'true');
     else if (p.fn === 'limparCache') result = limparCache();
+    else if (p.fn === 'getArquivo') result = getArquivo(p.a);
     else throw new Error('função inválida');
   } catch (err) {
     result = { error: String(err.message || err) };
@@ -93,6 +94,38 @@ function lerPasta_(pasta, path, out, depth) {
     const s = subs.next();
     lerPasta_(s, path.concat([s.getName().trim()]), out, depth + 1);
   }
+}
+
+/**
+ * O PDF de um livro, em base64, pro leitor do site desenhar as páginas (e virar com efeito).
+ * Só entrega PDF que está dentro da pasta Livros: qualquer outro arquivo do Drive é recusado.
+ */
+const MAX_ARQUIVO = 25 * 1024 * 1024; // acima disso o site abre no leitor do Drive
+
+function getArquivo(id) {
+  const f = DriveApp.getFileById(String(id || ''));
+  if (!/\.pdf$/i.test(f.getName())) throw new Error('só PDF');
+  if (!dentroDoAcervo_(f)) throw new Error('arquivo fora do acervo');
+  if (f.getSize() > MAX_ARQUIVO) throw new Error('arquivo grande demais');
+  return { b64: Utilities.base64Encode(f.getBlob().getBytes()) };
+}
+
+/** sobe pelas pastas do arquivo procurando a pasta Livros */
+function dentroDoAcervo_(f) {
+  let nivel = [f];
+  for (let d = 0; d <= MAX_DEPTH + 2 && nivel.length; d++) {
+    const acima = [];
+    for (const x of nivel) {
+      const it = x.getParents();
+      while (it.hasNext()) {
+        const p = it.next();
+        if (p.getId() === ROOT_FOLDER_ID) return true;
+        acima.push(p);
+      }
+    }
+    nivel = acima;
+  }
+  return false;
 }
 
 /** Esquece o cache e relê as estantes (botão "Conferir o Drive" no site). */

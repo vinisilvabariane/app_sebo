@@ -5,9 +5,10 @@ import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { BookOpening } from '../components/BookOpening';
-import { USE_MOCK } from '../lib/api';
+import { api, USE_MOCK } from '../lib/api';
 import { DRIVE_KEY, fileUrl, openUrl, previewUrl } from '../lib/drive';
 import { storage } from '../lib/format';
+import { getCached, putCached } from '../lib/pdfCache';
 import { useLibrary } from '../store/library';
 import { useMine } from '../store/mine';
 import type { Book } from '../types';
@@ -23,6 +24,8 @@ const THEMES: { id: Theme; label: string; bg: string; fg: string }[] = [
   { id: 'preto', label: 'Preto', bg: '#000000', fg: '#ddd' },
 ];
 const THEME_KEY = 'sebo-leitor-tema';
+/** o Apps Script entrega PDF até esse tamanho; maior que isso abre no leitor do Drive */
+const MAX_SCRIPT = 25 * 1024 * 1024;
 
 /* O leitor: PDF desenhado pelo pdf.js, página a página, lembrando onde parou.
    Outros formatos (EPUB, CBZ…) ou PDF que não deu pra baixar abrem no leitor do próprio Drive. */
@@ -45,7 +48,7 @@ function ReaderFor({ book }: { book: Book }) {
   const navigate = useNavigate();
   const mine = useMine();
   const saved = mine.lendo.find((r) => r.livro === book.id);
-  const canPdf = book.ext === 'pdf' && (USE_MOCK || !!DRIVE_KEY);
+  const canPdf = book.ext === 'pdf' && (USE_MOCK || !!DRIVE_KEY || book.size <= MAX_SCRIPT);
   const [mode, setMode] = useState<'pdf' | 'drive'>(canPdf ? 'pdf' : 'drive');
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [page, setPage] = useState(saved?.p || 1);
@@ -64,6 +67,7 @@ function ReaderFor({ book }: { book: Book }) {
   const [menu, setMenu] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const flip = useRef<HTMLCanvasElement>(null);
+  const shade = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const task = useRef<RenderTask | null>(null);
   const flipDir = useRef(0);
@@ -71,25 +75,42 @@ function ReaderFor({ book }: { book: Book }) {
   const touch = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
 
-  // baixa o PDF (em pedaços: as primeiras páginas aparecem antes do arquivo inteiro chegar)
+  // baixa o PDF: com chave do Drive vem em pedaços (as primeiras páginas aparecem antes);
+  // sem chave vem inteiro pelo Apps Script e fica guardado no aparelho pra próxima vez
   useEffect(() => {
     if (mode !== 'pdf') return;
-    const loading = pdfjs.getDocument({ url: USE_MOCK ? import.meta.env.BASE_URL + 'amostra.pdf' : fileUrl(book.id), rangeChunkSize: 1 << 20 });
-    loading.onProgress = (p: { loaded: number; total: number }) => p.total && setProgress(p.loaded / p.total);
     let alive = true;
-    loading.promise.then(
+    let loading: ReturnType<typeof pdfjs.getDocument> | null = null;
+    const ctl = new AbortController();
+    const open = (src: Parameters<typeof pdfjs.getDocument>[0]) => {
+      loading = pdfjs.getDocument(src);
+      loading.onProgress = (p: { loaded: number; total: number }) => p.total && setProgress(p.loaded / p.total);
+      return loading.promise;
+    };
+    (async () => {
+      if (USE_MOCK) return open({ url: import.meta.env.BASE_URL + 'amostra.pdf' });
+      if (DRIVE_KEY) return open({ url: fileUrl(book.id), rangeChunkSize: 1 << 20 });
+      let data = await getCached(book.id);
+      if (!data) {
+        data = await api.file(book.id, book.size, (p) => alive && setProgress(p), ctl.signal);
+        await putCached(book.id, data);
+      }
+      if (!alive) throw new Error('saiu');
+      return open({ data });
+    })().then(
       (d) => {
         if (!alive) return;
         setDoc(d);
         setPage((p) => Math.min(Math.max(1, p), d.numPages));
       },
-      () => alive && setMode('drive'), // sem chave, sem permissão ou cota estourada: o Drive mostra
+      () => alive && setMode('drive'), // servidor antigo, arquivo grande, sem permissão: o Drive mostra
     );
     return () => {
       alive = false;
-      loading.destroy();
+      ctl.abort();
+      loading?.destroy();
     };
-  }, [book.id, mode]);
+  }, [book.id, book.size, mode]);
 
   // desenha a página na largura da tela; se veio de uma virada, a folha velha gira por cima da nova
   const draw = useCallback(async () => {
@@ -119,15 +140,23 @@ function ReaderFor({ book }: { book: Book }) {
     flipDir.current = 0;
     const f = flip.current;
     if (!dir || !f) return;
-    const deg = dir > 0 ? -100 : 100;
+    // a folha gira pela lombada, encurvando no meio do caminho, e escurece ao deitar do outro lado
+    const deg = dir > 0 ? -1 : 1;
     const a = f.animate(
       [
-        { transform: 'perspective(2200px) rotateY(0deg)', filter: 'brightness(1)' },
-        { transform: `perspective(2200px) rotateY(${deg * 0.92}deg)`, filter: 'brightness(0.55)', opacity: 1, offset: 0.86 },
-        { transform: `perspective(2200px) rotateY(${deg}deg)`, filter: 'brightness(0.5)', opacity: 0 },
+        { transform: 'perspective(1800px) rotateY(0deg) skewY(0deg)', filter: 'brightness(1)', opacity: 1 },
+        { transform: `perspective(1800px) rotateY(${deg * 45}deg) skewY(${deg * 3}deg)`, filter: 'brightness(0.92)', opacity: 1, offset: 0.45 },
+        { transform: `perspective(1800px) rotateY(${deg * 88}deg) skewY(${deg * 1}deg)`, filter: 'brightness(0.6)', opacity: 1, offset: 0.85 },
+        { transform: `perspective(1800px) rotateY(${deg * 100}deg)`, filter: 'brightness(0.5)', opacity: 0 },
       ],
-      { duration: 560, easing: 'cubic-bezier(.45,.05,.3,1)' },
+      { duration: 650, easing: 'cubic-bezier(.4,.1,.3,1)' },
     );
+    // a sombra que a folha joga na página nova, vindo do lado da lombada
+    const sh = shade.current;
+    if (sh) {
+      sh.style.background = `linear-gradient(${dir > 0 ? 90 : 270}deg, rgb(0 0 0 / .38), rgb(0 0 0 / .12) 35%, transparent 70%)`;
+      sh.animate([{ opacity: 1 }, { opacity: 0.7, offset: 0.5 }, { opacity: 0 }], { duration: 650, easing: 'ease-out' });
+    }
     anim.current = a;
     a.onfinish = () => {
       if (anim.current === a) f.style.visibility = 'hidden';
@@ -305,6 +334,7 @@ function ReaderFor({ book }: { book: Book }) {
           <div className={'page-stage ' + (zoom > 1 ? 'overflow-x-auto' : '')}>
             <div className="relative w-fit mx-auto">
               <canvas ref={canvas} className={'page-canvas ' + (doc ? '' : 'hidden')} />
+              <div ref={shade} className="page-shade" aria-hidden />
               <canvas ref={flip} className="page-flip" aria-hidden />
             </div>
           </div>
