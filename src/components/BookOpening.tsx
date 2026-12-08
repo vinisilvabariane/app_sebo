@@ -59,7 +59,7 @@ export function BookOpening({ book, ready, progress, onDone }: { book: Book; rea
             <span className="eyebrow text-ink-soft" style={{ fontSize: '6cqi' }}>
               Sebo
             </span>
-            <span className="font-display italic font-semibold leading-tight line-clamp-4 [overflow-wrap:anywhere]" style={{ fontSize: '11cqi' }}>
+            <span className="font-book italic font-semibold leading-tight line-clamp-4 [overflow-wrap:anywhere]" style={{ fontSize: '11cqi' }}>
               {book.title}
             </span>
             <span className="w-1/5 h-px bg-ink/40" />
@@ -71,7 +71,7 @@ export function BookOpening({ book, ready, progress, onDone }: { book: Book; rea
           </div>
           <div className="book3d-cover">
             <div className="book3d-face">
-              <Cover book={book} />
+              <Cover book={book} cloth />
             </div>
             <div className="book3d-face book3d-back">
               <Marble seed={seed} color={spineLook(book).c} />

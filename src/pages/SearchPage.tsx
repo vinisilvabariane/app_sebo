@@ -111,7 +111,7 @@ export function SearchPage() {
               <ArrowLeft size={19} />
             </button>
           ) : (
-            <Search size={19} className={q ? 'text-foil' : ''} />
+            <Search size={19} className={q ? 'text-accent' : ''} />
           )}
           <input
             ref={input}
@@ -163,7 +163,7 @@ export function SearchPage() {
                 <h2 className="eyebrow text-muted">Buscas recentes</h2>
                 <button
                   type="button"
-                  className="text-sm font-semibold text-foil"
+                  className="text-sm font-semibold text-accent"
                   onClick={() => {
                     setRecent([]);
                     storage.remove(RECENT);
@@ -183,7 +183,7 @@ export function SearchPage() {
           )}
 
           <section>
-            <h2 className="font-display font-semibold text-2xl">Títulos de A a Z</h2>
+            <h2 className="row-title">Títulos de A a Z</h2>
             <p className="mt-1 mb-4 text-sm text-muted">Pela primeira letra do título, sem contar “O”, “A”, “Os”, “As”.</p>
             <div className="grid grid-cols-5 sm:grid-cols-7 gap-2">
               {LETTERS.map((l) => (
@@ -198,7 +198,7 @@ export function SearchPage() {
 
       {!idle && found.length === 0 && (
         <div className="py-16 text-center">
-          <p className="font-display text-2xl">Nenhum título com “{q}”.</p>
+          <p className="text-xl font-bold">Nenhum título com “{q}”.</p>
           <p className="mt-2 text-muted">{tudo ? 'Tente uma palavra só, ou o sobrenome do autor.' : 'Tente uma palavra só, ou busque também pelo autor.'}</p>
           {!tudo && (
             <button type="button" className="btn btn-ghost mt-5" onClick={() => set({ em: true })}>
@@ -210,7 +210,7 @@ export function SearchPage() {
 
       {found.length > 0 && (
         <>
-          {letra && !q && <h2 className="font-display italic font-semibold text-5xl foil mt-3 mb-1">{letra}</h2>}
+          {letra && !q && <h2 className="text-4xl font-bold tracking-tight mt-4 mb-1">{letra}</h2>}
           <ul>
             {found.slice(0, limit).map((b) => (
               <li key={b.id}>

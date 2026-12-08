@@ -49,12 +49,12 @@ export function CatalogCard() {
   if (b.updated > 0) meta.push(['No acervo desde', fmtDate(b.updated)]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-6 bg-black/65 backdrop-blur-[3px] animate-fade" onClick={close}>
+    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-6 bg-black/45 animate-fade" onClick={close}>
       <article
         role="dialog"
         aria-modal="true"
         aria-labelledby="ficha-titulo"
-        className="sheet relative w-full md:max-w-2xl max-h-[90dvh] overflow-y-auto overscroll-contain rounded-t-[28px] md:rounded-[28px] px-5 sm:px-8 pt-3 md:pt-8 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:pb-8 animate-sheet md:animate-rise"
+        className="sheet relative w-full md:max-w-2xl max-h-[90dvh] overflow-y-auto overscroll-contain rounded-t-2xl md:rounded-2xl px-5 sm:px-8 pt-3 md:pt-8 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:pb-8 animate-sheet md:animate-rise"
         style={{ transform: drag ? `translateY(${drag}px)` : undefined, transition: dragging ? 'none' : 'transform .25s ease' }}
         onClick={(e) => e.stopPropagation()}
         onTouchStart={(e) => {
@@ -85,8 +85,8 @@ export function CatalogCard() {
             <Cover key={b.id} book={b} thumb />
           </div>
           <div className="min-w-0 flex-1 md:pr-8">
-            <p className="eyebrow text-foil/90">Estante {b.shelfName}</p>
-            <h2 id="ficha-titulo" className="mt-2 font-display font-semibold text-[1.6rem] sm:text-4xl leading-[1.1] text-fg line-clamp-4 [overflow-wrap:anywhere]">
+            <p className="eyebrow">Estante {b.shelfName}</p>
+            <h2 id="ficha-titulo" className="mt-1.5 font-bold text-xl sm:text-3xl leading-tight tracking-tight text-fg line-clamp-4 [overflow-wrap:anywhere]">
               {b.title}
               {b.cut && '…'}
             </h2>
@@ -103,19 +103,19 @@ export function CatalogCard() {
                 </p>
               </div>
             )}
-            {read && <p className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-foil"><CheckCheck size={16} /> Lido em {fmtDate(read.t)}</p>}
+            {read && <p className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-accent"><CheckCheck size={16} /> Lido em {fmtDate(read.t)}</p>}
           </div>
         </div>
 
         <div className="mt-6 flex flex-wrap gap-2">
-          <Link to={'/ler/' + b.id} onClick={close} className="btn btn-gold flex-1 sm:flex-none">
+          <Link to={'/ler/' + b.id} onClick={close} className="btn btn-primary flex-1 sm:flex-none">
             <BookOpen size={18} />
             {reading ? 'Continuar da pág. ' + reading.p : 'Ler agora'}
           </Link>
           {!read && (
             <button type="button" className="btn btn-ghost" aria-pressed={saved} onClick={() => mine.toggleShelf(b)}>
               <BookmarkPlus size={18} />
-              {saved ? 'Em Para ler' : 'Para ler'}
+              {saved ? 'Na Minha estante' : 'Guardar na estante'}
             </button>
           )}
           <button type="button" className="btn btn-ghost" aria-pressed={!!read} onClick={() => (read ? mine.unfinish(b) : mine.finish(b))}>

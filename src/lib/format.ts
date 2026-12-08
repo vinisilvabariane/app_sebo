@@ -123,3 +123,6 @@ export const storage = {
     }
   },
 };
+
+/** nome da coleção na tela: "A" -> "Livros de A", "Diversos" fica como está */
+export const collectionName = (label: string) => (label.length <= 3 ? 'Livros de ' + label : label);
