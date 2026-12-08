@@ -18,7 +18,7 @@ export function MinePage() {
   return (
     <div className="pt-10">
       <h1 className="font-display text-5xl text-fg">Minha estante</h1>
-      <p className="mt-2 italic text-muted">Fica salva na sua conta: aparece igual em qualquer aparelho.</p>
+      <p className="mt-2 italic text-muted">Fica guardada neste navegador.</p>
       <div className="mt-10 grid gap-12">
         {sections.map((s) => (
           <section key={s.id} aria-labelledby={'m-' + s.id}>

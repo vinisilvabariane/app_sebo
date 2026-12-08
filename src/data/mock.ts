@@ -1,4 +1,4 @@
-import type { ApiBook, ApiShelf, MyData, SyncOp } from '../types';
+import type { ApiBook, ApiShelf } from '../types';
 
 /* Dados de exemplo (VITE_USE_MOCK=1): o site inteiro funciona sem Apps Script. */
 
@@ -48,39 +48,10 @@ const books = (id: string): ApiBook[] =>
     path: [],
   }));
 
-const MINE_KEY = 'lmb-mock-meus';
-const empty = (): MyData => ({ lendo: [], lidos: [], estante: [] });
-const readMine = (): MyData => {
-  try {
-    return { ...empty(), ...JSON.parse(localStorage.getItem(MINE_KEY) || '{}') };
-  } catch {
-    return empty();
-  }
-};
 const wait = <T,>(v: T, ms = 250) => new Promise<T>((r) => setTimeout(() => r(v), ms));
 
-export async function mockCall(fn: string, a?: string | boolean, _token?: string): Promise<unknown> {
+export async function mockCall(fn: string, a?: string | boolean): Promise<unknown> {
   if (fn === 'getEstantes' || fn === 'limparCache') return wait(SHELVES);
   if (fn === 'getLivros') return wait(books(String(a)), 400);
-  if (fn === 'getMeus') return wait(readMine());
   throw new Error('função inválida: ' + fn);
-}
-
-export async function mockPost(body: Record<string, unknown>): Promise<unknown> {
-  if (body.fn === 'entrar') {
-    const nick = String(body.nick || '').trim();
-    if (!/^[\p{L}\p{N} _.-]{2,20}$/u.test(nick)) throw new Error('O apelido precisa ter de 2 a 20 letras ou números.');
-    if (!/^\d{4,8}$/.test(String(body.pin || ''))) throw new Error('A senha é um número de 4 a 8 dígitos.');
-    return wait({ nick, token: 'mock', novo: false });
-  }
-  if (body.fn === 'salvar') {
-    const d = readMine();
-    (body.ops as SyncOp[]).forEach((o) => {
-      d[o.l] = d[o.l].filter((r) => r.livro !== o.livro);
-      if (o.a === 'add') d[o.l].push({ t: o.t || Date.now(), livro: o.livro, ...(o.p ? { p: o.p, n: o.n } : {}) });
-    });
-    localStorage.setItem(MINE_KEY, JSON.stringify(d));
-    return wait({ ok: true }, 100);
-  }
-  throw new Error('função inválida');
 }

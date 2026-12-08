@@ -47,13 +47,7 @@ export interface Shelf {
   books: Book[] | null;
 }
 
-/** Quem está logado neste navegador. */
-export interface Account {
-  nick: string;
-  token: string;
-}
-
-/** Listas de cada pessoa guardadas na planilha. */
+/** As listas da "Minha estante", guardadas no navegador. */
 export type MyListName = 'lendo' | 'lidos' | 'estante';
 /** Item de uma lista: o livro e, no "lendo", a página onde parou e o total. */
 export interface MyItem {
@@ -63,13 +57,3 @@ export interface MyItem {
   n?: number;
 }
 export type MyData = Record<MyListName, MyItem[]>;
-/** Uma mudança mandada pro Apps Script (fn "salvar"). */
-export interface SyncOp {
-  l: MyListName;
-  a: 'add' | 'del';
-  livro: string;
-  nome?: string;
-  t?: number;
-  p?: number;
-  n?: number;
-}

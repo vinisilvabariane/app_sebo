@@ -1,7 +1,5 @@
-import { LogOut } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { useAccount } from '../store/account';
 import { useUi } from '../store/ui';
 import { CatalogCard } from './CatalogCard';
 
@@ -12,8 +10,6 @@ const NAV = [
 ];
 
 export function Layout() {
-  const me = useAccount((s) => s.me);
-  const logout = useAccount((s) => s.logout);
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -40,14 +36,6 @@ export function Layout() {
             </NavLink>
           ))}
         </nav>
-        <div className="sm:ml-auto flex items-center gap-2 text-sm">
-          <span className="font-mono text-muted">
-            leitor <span className="text-fg">{me?.nick}</span>
-          </span>
-          <button type="button" onClick={logout} className="p-2 rounded text-muted hover:text-fg hover:bg-black/5" title="Sair" aria-label="Sair">
-            <LogOut size={17} />
-          </button>
-        </div>
       </header>
 
       <main className="mx-auto w-full max-w-7xl px-4 sm:px-6 flex-1">
