@@ -1,43 +1,34 @@
 import { Link } from 'react-router-dom';
 import { useLibrary } from '../store/library';
 import { useMine } from '../store/mine';
-import { spineLook } from './Spine';
+import { Cover } from './Cover';
 
-/* "Na mesa": os livros abertos, com a página onde parou. */
+/* "Continuar lendo": os livros abertos, com a página onde parou. */
 export function OnTheDesk() {
   const lendo = useMine((s) => s.lendo);
   const byId = useLibrary((s) => s.byId);
-  const items = lendo.map((r) => ({ r, b: byId[r.livro] })).filter((x) => x.b).slice(0, 4);
+  const items = lendo.map((r) => ({ r, b: byId[r.livro] })).filter((x) => x.b).slice(0, 12);
   if (!items.length) return null;
 
   return (
-    <section aria-labelledby="na-mesa" className="mb-14 animate-rise">
-      <h2 id="na-mesa" className="eyebrow text-accent mb-4">
-        Na mesa
+    <section aria-labelledby="continuar" className="mb-12 animate-rise">
+      <h2 id="continuar" className="font-display font-semibold text-2xl text-fg mb-4">
+        Continuar lendo
       </h2>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="flex gap-4 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 pb-2 snap-x snap-mandatory">
         {items.map(({ r, b }) => {
-          const look = spineLook(b);
-          const pct = r.n ? Math.min(100, Math.round((r.p! / r.n) * 100)) : 0;
+          const pct = r.n ? Math.min(100, Math.round(((r.p || 1) / r.n) * 100)) : 0;
           return (
-            <Link
-              key={b.id}
-              to={'/ler/' + b.id}
-              className="group flex gap-3 p-3 rounded bg-white/55 border border-wood/50 hover:border-accent transition-colors"
-            >
-              {/* o livro deitado: a capa vista de cima, na cor do pano */}
-              <span className="w-12 h-16 shrink-0 rounded-sm shadow-md" style={{ background: look.c, boxShadow: 'inset -4px 0 0 rgb(0 0 0 / .25)' }} aria-hidden />
-              <span className="min-w-0 flex-1">
-                <span className="block font-serif font-semibold leading-tight line-clamp-2 group-hover:text-accent">{b.title}</span>
-                <span className="block text-sm text-muted truncate">{b.author}</span>
-                <span className="mt-2 flex items-center gap-2 font-mono text-xs text-muted">
-                  <span className="h-1 flex-1 bg-black/10 rounded-full overflow-hidden">
-                    <span className="block h-full bg-accent" style={{ width: pct + '%' }} />
-                  </span>
-                  pág. {r.p}
-                  {r.n ? '/' + r.n : ''}
-                </span>
-              </span>
+            <Link key={b.id} to={'/ler/' + b.id} className="group w-[7.5rem] sm:w-36 shrink-0 snap-start active:scale-[0.97] transition-transform">
+              <Cover book={b} thumb />
+              <div className="progress mt-2.5">
+                <span style={{ width: Math.max(pct, 3) + '%' }} />
+              </div>
+              <p className="mt-2 text-sm font-semibold leading-snug line-clamp-2 group-hover:text-foil">{b.title}</p>
+              <p className="mt-0.5 text-xs text-muted tabular-nums">
+                pág. {r.p}
+                {r.n ? ' de ' + r.n : ''}
+              </p>
             </Link>
           );
         })}

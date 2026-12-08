@@ -1,4 +1,4 @@
-import { Download } from 'lucide-react';
+import { BookMarked, Download, Library, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useInstall } from '../store/install';
@@ -6,11 +6,12 @@ import { useUi } from '../store/ui';
 import { CatalogCard } from './CatalogCard';
 
 const NAV = [
-  { to: '/', label: 'Acervo', end: true },
-  { to: '/busca', label: 'Fichário' },
-  { to: '/minha-estante', label: 'Minha estante' },
+  { to: '/', label: 'Acervo', icon: Library, end: true },
+  { to: '/busca', label: 'Buscar', icon: Search, end: false },
+  { to: '/minha-estante', label: 'Minha estante', icon: BookMarked, end: false },
 ];
 
+/* A casca do app: barra de cima e, no celular, as abas no pé da tela (como um app instalado). */
 export function Layout() {
   const how = useInstall((s) => s.how);
   const install = useInstall((s) => s.install);
@@ -21,45 +22,48 @@ export function Layout() {
   }, [pathname]);
 
   return (
-    <div className="min-h-dvh flex flex-col">
-      <header className="mx-auto w-full max-w-7xl px-4 sm:px-6 pt-5 flex flex-wrap items-end gap-x-8 gap-y-3">
-        <NavLink to="/" className="group flex items-baseline gap-3 mr-auto sm:mr-0">
-          <span className="font-display text-[2rem] leading-none text-fg">Sebo</span>
-          <span className="eyebrow text-accent/80 hidden sm:inline">biblioteca do Drive</span>
-        </NavLink>
-        <nav className="order-last sm:order-none w-full sm:w-auto flex gap-6 overflow-x-auto" aria-label="Seções">
-          {NAV.map((n) => (
-            <NavLink
-              key={n.to}
-              to={n.to}
-              end={n.end}
-              className={({ isActive }) =>
-                'eyebrow py-1 border-b-2 whitespace-nowrap transition-colors ' + (isActive ? 'text-fg border-accent' : 'text-muted border-transparent hover:text-fg')
-              }
+    <div className="min-h-dvh">
+      <header className="topbar">
+        <div className="mx-auto max-w-7xl h-14 px-4 sm:px-6 flex items-center gap-8">
+          <NavLink to="/" className="font-display italic font-semibold text-[1.7rem] leading-none foil pr-1" aria-label="Sebo, voltar ao acervo">
+            Sebo
+          </NavLink>
+          <nav className="hidden md:flex items-center gap-1" aria-label="Seções">
+            {NAV.map((n) => (
+              <NavLink key={n.to} to={n.to} end={n.end} className="navpill">
+                {n.label}
+              </NavLink>
+            ))}
+          </nav>
+          {how && (
+            <button
+              type="button"
+              className="ml-auto icon-btn text-foil md:inline-flex md:items-center md:gap-2 md:px-3"
+              onClick={async () => {
+                if (how === 'ios') toast('No iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início”.');
+                else if (await install()) toast('Sebo instalado. O ícone está na tela inicial.');
+              }}
             >
-              {n.label}
-            </NavLink>
-          ))}
-        </nav>
-        {how && (
-          <button
-            type="button"
-            className="sm:ml-auto eyebrow flex items-center gap-1.5 py-1 text-muted hover:text-fg whitespace-nowrap"
-            onClick={async () => {
-              if (how === 'ios') toast('No iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início”.');
-              else if (await install()) toast('Sebo instalado. Procure o ícone na tela inicial.');
-            }}
-          >
-            <Download size={15} /> Instalar app
-          </button>
-        )}
+              <Download size={18} />
+              <span className="text-sm font-semibold hidden md:inline">Instalar app</span>
+              <span className="sr-only md:hidden">Instalar app</span>
+            </button>
+          )}
+        </div>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl px-4 sm:px-6 flex-1">
+      <main key={pathname} className="app-main mx-auto w-full max-w-7xl px-4 sm:px-6 animate-page">
         <Outlet />
       </main>
 
-      <footer className="mx-auto w-full max-w-7xl px-4 sm:px-6 py-10 text-sm text-muted/70 italic">Silêncio, por favor. Os livros moram numa pasta do Google Drive.</footer>
+      <nav className="tabbar md:hidden" aria-label="Seções">
+        {NAV.map((n) => (
+          <NavLink key={n.to} to={n.to} end={n.end} className="tab">
+            <n.icon size={22} strokeWidth={1.8} />
+            {n.label}
+          </NavLink>
+        ))}
+      </nav>
 
       <CatalogCard />
       <Toast />
@@ -78,7 +82,11 @@ function Toast() {
   }, [msg]);
   if (!shown) return null;
   return (
-    <div role="status" key={shown.id} className="fixed z-[60] bottom-5 left-1/2 -translate-x-1/2 card px-5 py-2.5 text-sm animate-rise !bg-paper after:hidden">
+    <div
+      role="status"
+      key={shown.id}
+      className="fixed z-[60] left-4 right-4 md:left-1/2 md:right-auto md:-translate-x-1/2 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:bottom-6 rounded-2xl px-5 py-3 text-sm text-center bg-night-3 border border-fg/10 shadow-2xl animate-rise"
+    >
       {shown.text}
     </div>
   );
